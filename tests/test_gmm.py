@@ -512,6 +512,30 @@ def test_fit_weighted(X, w):
 		numpy.log([0.511616, 0.488384]))
 
 
+def test_fit_negative_log_probability_change():
+	# Weighted updates can lower the unweighted log probability returned
+	# by summarize. Only the last of these changes is within tolerance.
+	X = [[1.], [1.], [1.], [2.], [3.], [10.]]
+	weights = [1, 1, 1, 1, 1, 80]
+
+	def make_model():
+		return GeneralMixtureModel([Exponential([1.]), Exponential([5.])],
+			max_iter=5, tol=0.1)
+
+	expected = make_model()
+	logps = []
+	for _ in range(3):
+		logps.append(expected.summarize(X, sample_weight=weights))
+		expected.from_summaries()
+	logps.append(expected.summarize(X, sample_weight=weights))
+	assert logps[1] - logps[0] < -expected.tol
+	assert logps[2] - logps[1] < -expected.tol
+	assert -expected.tol < logps[3] - logps[2] < 0
+
+	model = make_model().fit(X, sample_weight=weights)
+	assert_array_almost_equal(model.priors, expected.priors)
+
+
 def test_fit_chain(X):
 	d = [Exponential([2.1, 0.3, 1.1]), Exponential([1.5, 3.1, 2.2])]
 	model = GeneralMixtureModel(d, max_iter=1).fit(X)

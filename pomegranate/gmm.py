@@ -58,8 +58,8 @@ class GeneralMixtureModel(BayesMixin, Distribution):
 		distribution. Default is 10.
 
 	tol: float, optional
-		The threshold at which to stop during fitting when the improvement
-		goes under. Default is 0.1.
+		Stop fitting when the absolute change in log probability between
+		consecutive iterations falls below this threshold. Default is 0.1.
 
 	inertia: float, [0, 1], optional
 		Indicates the proportion of the update to apply to the parameters
@@ -255,7 +255,7 @@ class GeneralMixtureModel(BayesMixin, Distribution):
 					print("[{}] Improvement: {}, Time: {:4.4}s".format(i, 
 						improvement, duration))
 
-				if improvement < self.tol:
+				if abs(improvement) < self.tol:
 					break
 
 			self.from_summaries()
