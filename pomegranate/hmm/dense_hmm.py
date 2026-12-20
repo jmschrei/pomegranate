@@ -548,9 +548,9 @@ class DenseHMM(_BaseHMM):
 		b_ = (b[:, 1:] + emissions[:, 1:]).unsqueeze(-2)
 
 		t = f_ + b_ + self.edges.unsqueeze(0).unsqueeze(0)
-		t = t.reshape(n, l-1, -1)
+		t = t.reshape(n, l-1, self.k * self.k)
 		t = torch.exp(torch.logsumexp(t, dim=1).T - logp).T
-		t = t.reshape(n, int(t.shape[1] ** 0.5), -1)
+		t = t.reshape(n, self.k, self.k)
 
 		starts = self.starts + emissions[:, 0] + b[:, 0]
 		starts = torch.exp(starts.T - torch.logsumexp(starts, dim=-1)).T
