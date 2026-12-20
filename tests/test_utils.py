@@ -281,6 +281,24 @@ def test_update_parameter_inertia():
 
 
 
+@pytest.mark.parametrize("bound", ["min_value", "max_value"])
+@pytest.mark.parametrize("dtype", [torch.int64, torch.float32, torch.float64])
+def test_check_parameters_masked_bounds(bound, dtype):
+	data = torch.tensor([-1, 1], dtype=dtype)
+	kwargs = {bound: 0}
+
+	fully_masked = torch.masked.masked_tensor(data, torch.tensor([False, False]))
+	assert _check_parameter(fully_masked, "x", **kwargs) is fully_masked
+
+	valid_mask = torch.tensor([bound == "max_value", bound == "min_value"])
+	valid = torch.masked.masked_tensor(data, valid_mask)
+	assert _check_parameter(valid, "x", **kwargs) is valid
+
+	invalid = torch.masked.masked_tensor(data, ~valid_mask)
+	with pytest.raises(ValueError, match="Parameter x must have a"):
+		_check_parameter(invalid, "x", **kwargs)
+
+
 def test_check_parameters_min_values_bool():
 	x = torch.tensor([True, True, False], dtype=torch.bool)
 	dtypes = [torch.bool]

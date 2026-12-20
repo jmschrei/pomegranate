@@ -10,6 +10,7 @@ from pomegranate.distributions import Exponential
 from pomegranate.distributions import Gamma
 from pomegranate.distributions import Categorical
 from pomegranate.distributions import IndependentComponents
+from pomegranate.distributions import Poisson
 
 from ._utils import _test_initialization_raises_one_parameter
 from ._utils import _test_initialization
@@ -179,6 +180,16 @@ def test_log_probability(X, distributions):
 	_test_predictions(x, y, d.log_probability(x), torch.float32)
 	_test_predictions(x, d.log_probability(x), d3.log_probability(x), 
 		torch.float32)
+
+
+def test_log_probability_with_entire_component_masked():
+	observed = Poisson([2.0])
+	distribution = IndependentComponents([observed, Poisson([3.0])])
+	data = torch.tensor([[1., -100.], [3., -100.], [0., -100.]])
+	mask = torch.tensor([[True, False], [True, False], [True, False]])
+	masked = torch.masked.masked_tensor(data, mask)
+	torch.testing.assert_close(distribution.log_probability(masked),
+		observed.log_probability(data[:, :1]))
 
 
 def test_log_probability_raises(X, distributions):
