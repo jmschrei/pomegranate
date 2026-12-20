@@ -177,7 +177,10 @@ def _check_parameter(parameter, name, min_value=None, max_value=None,
 
 	if min_value is not None:
 		if isinstance(parameter, vector):
-			if (parameter < min_value).sum() > 0:
+			out_of_bounds = parameter < min_value
+			if isinstance(out_of_bounds, torch.masked.MaskedTensor):
+				out_of_bounds = out_of_bounds.to_tensor(False)
+			if out_of_bounds.any():
 				raise ValueError("Parameter {} must have a minimum value above"
 					" {}".format(name, min_value))
 		else:
@@ -188,7 +191,10 @@ def _check_parameter(parameter, name, min_value=None, max_value=None,
 
 	if max_value is not None:
 		if isinstance(parameter, vector):
-			if (parameter > max_value).sum() > 0:
+			out_of_bounds = parameter > max_value
+			if isinstance(out_of_bounds, torch.masked.MaskedTensor):
+				out_of_bounds = out_of_bounds.to_tensor(False)
+			if out_of_bounds.any():
 				raise ValueError("Parameter {} must have a maximum value below"
 					" {}".format(name, max_value))
 		else:
