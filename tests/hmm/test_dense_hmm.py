@@ -6,6 +6,7 @@ import torch
 import pytest
 
 from pomegranate.hmm import DenseHMM
+from pomegranate.distributions import Categorical
 from pomegranate.distributions import Exponential
 from pomegranate.distributions import Gamma
 
@@ -528,6 +529,35 @@ def test_backward_raises(model, X):
 	if MAX_VALUE is not None:
 		assert_raises(ValueError, f, 
 			[[[MAX_VALUE+0.1 for i in range(model.d)] for j in range(4)]])
+
+
+@pytest.mark.parametrize("batch_size", [1, 3])
+@pytest.mark.parametrize("use_priors", [False, True])
+def test_forward_backward_single_observation(batch_size, use_priors):
+	starts = torch.tensor([0.6, 0.4])
+	ends = torch.tensor([0.1, 0.2])
+	likelihoods = torch.tensor([[0.75, 0.25], [0.2, 0.8]])
+	model = DenseHMM([Categorical(p[None]) for p in likelihoods],
+		edges=[[0.7, 0.2], [0.3, 0.5]], starts=starts, ends=ends)
+	x = torch.tensor([0, 1, 0])[:batch_size]
+	priors = torch.tensor([[0.8, 0.2], [0.25, 0.75], [0.3, 0.7]])[:batch_size]
+	priors = priors[:, None, :] if use_priors else None
+
+	transitions, log_posterior, start, end, logp = model.forward_backward(
+		x[:, None, None], priors=priors)
+
+	weights = starts * likelihoods.T[x] * ends
+	if use_priors:
+		weights *= priors[:, 0]
+	probability = weights.sum(dim=-1)
+	posterior = weights / probability[:, None]
+	torch.testing.assert_close(transitions, torch.zeros(batch_size, 2, 2))
+	torch.testing.assert_close(log_posterior[:, 0].exp(), posterior)
+	torch.testing.assert_close(start, posterior)
+	torch.testing.assert_close(end, posterior)
+	torch.testing.assert_close(logp, probability.log())
+	torch.testing.assert_close(model.predict(x[:, None, None], priors=priors),
+		posterior.argmax(dim=-1, keepdim=True))
 
 
 def test_forward_backward(model, X):
