@@ -60,7 +60,7 @@ def unpack_edges(self, edges, starts, ends):
 		self.starts = _cast_as_parameter(torch.log(starts))
 
 	if ends is None:
-		self.ends = torch.empty(n, dtype=self.dtype, device=self.device) - inf
+		self.ends = torch.full((n,), NEGINF, dtype=self.dtype, device=self.device)
 	else:
 		ends = _check_parameter(_cast_as_tensor(ends), "ends", ndim=1, 
 			shape=(n,), min_value=0., max_value=1.)
