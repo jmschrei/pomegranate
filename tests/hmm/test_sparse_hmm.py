@@ -186,6 +186,32 @@ def test_add_edge():
 	assert_array_almost_equal(model.ends, numpy.log([0.0, 0.3]))
 
 
+def test_missing_end_edge_with_poisoned_empty(monkeypatch):
+	d1 = Exponential([1.0])
+	d2 = Exponential([1.0])
+	model = SparseHMM([d1, d2])
+	model.add_edge(model.start, d1, 1.0)
+	model.add_edge(d1, d2, 1.0)
+	model.add_edge(d2, d2, 0.7)
+	model.add_edge(d2, model.end, 0.3)
+
+	empty = torch.empty
+
+	def poisoned_empty(*args, **kwargs):
+		result = empty(*args, **kwargs)
+		if result.is_floating_point():
+			result.fill_(float("nan"))
+		return result
+
+	monkeypatch.setattr(torch, "empty", poisoned_empty)
+	model._initialize()
+
+	assert torch.isneginf(model.ends[0])
+	assert_array_almost_equal(model.ends[1], numpy.log(0.3))
+	assert_array_almost_equal(model.log_probability([[[1.0], [1.0]]]),
+		[-2.0 + numpy.log(0.3)])
+
+
 def test_initialization_raises():
 	d1 = Exponential()
 	d2  =Exponential()
