@@ -155,8 +155,8 @@ class DenseHMM(_BaseHMM):
 			The data to use to initialize the model. Default is None.
 
 		sample_weight: list, tuple, numpy.ndarray, torch.Tensor, optional
-			A set of weights for the examples. This can be either of shape
-			(-1, len) or a vector of shape (-1,). If None, defaults to ones.
+			One weight per sequence, grouped into batches like X. If None,
+			defaults to ones.
 			Default is None.
 		"""
 
