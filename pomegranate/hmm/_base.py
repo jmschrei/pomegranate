@@ -193,8 +193,8 @@ class _BaseHMM(Distribution):
 			The data to use to initialize the model. Default is None.
 
 		sample_weight: list, tuple, numpy.ndarray, torch.Tensor, optional
-			A set of weights for the examples. This can be either of shape
-			(-1, len) or a vector of shape (-1,). If None, defaults to ones.
+			One weight per sequence, grouped into batches like X. If None,
+			defaults to ones.
 			Default is None.
 		"""
 
@@ -210,26 +210,32 @@ class _BaseHMM(Distribution):
 		_init = all(d._initialized for d in self.distributions)
 		if X is not None and not _init:
 			if isinstance(X, list):
-				d = _cast_as_tensor(X[0]).shape[-1]
-				X = torch.cat([_cast_as_tensor(x).reshape(-1, d) for x in X],
-					dim=0).unsqueeze(0)
-
-			X = _check_parameter(_cast_as_tensor(X), "X", ndim=3, 
-				check_parameter=self.check_data)
-			X = X.reshape(-1, X.shape[-1])
-
-			if sample_weight is None:
-				sample_weight = torch.ones(1, dtype=self.dtype, 
-					device=self.device).to(X.device).expand(X.shape[0], 1)
+				X = [_cast_as_tensor(x) for x in X]
+				X = [x.unsqueeze(0) if x.ndim == 2 else x for x in X]
 			else:
-				if isinstance(sample_weight, list):
-					sample_weight = torch.cat([_cast_as_tensor(w).reshape(-1, 1) 
-						for w in sample_weight], dim=0).to(X.device)
+				X = [X]
+				if sample_weight is not None:
+					sample_weight = [_cast_as_tensor(sample_weight).reshape(-1)]
 
-				sample_weight = _check_parameter(_cast_as_tensor(
-					sample_weight).reshape(-1, 1), "sample_weight", 
-					min_value=0., ndim=1, shape=(len(X),), 
-					check_parameter=self.check_data).reshape(-1, 1)
+			X = [_check_parameter(_cast_as_tensor(x), "X", ndim=3,
+				check_parameter=self.check_data) for x in X]
+
+			if sample_weight is not None:
+				if len(sample_weight) != len(X):
+					raise ValueError("sample_weight must match the sequence batches")
+
+				weights = []
+				for x, w in zip(X, sample_weight):
+					w = _check_parameter(_cast_as_tensor(w), "sample_weight",
+						min_value=0., ndim=1, shape=(x.shape[0],),
+						check_parameter=self.check_data).to(x.device)
+					weights.append(w.repeat_interleave(x.shape[1]))
+				sample_weight = torch.cat(weights).reshape(-1, 1)
+
+			X = torch.cat([x.reshape(-1, x.shape[-1]) for x in X], dim=0)
+			if sample_weight is None:
+				sample_weight = torch.ones(1, dtype=self.dtype,
+					device=X.device).expand(X.shape[0], 1)
 
 			model = KMeans(self.n_distributions, init=self.init, max_iter=1, 
 				random_state=self.random_state).to(self.device)
@@ -586,8 +592,8 @@ class _BaseHMM(Distribution):
 				proceed as if you had passed in data like way 2.
 
 		sample_weight: list, numpy.ndarray, torch.Tensor or None, optional
-			A set of weights for the examples. These must follow the same format
-			as X.
+			One weight per sequence. For a list of 3D tensors, pass a list of
+			weight vectors, one per batch. Otherwise pass a vector of weights.
 
 		priors: list, numpy.ndarray, torch.Tensor, shape=(-1, -1, self.k)
 			Prior probabilities of assigning each symbol to each node. If not
