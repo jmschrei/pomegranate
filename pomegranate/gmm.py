@@ -55,7 +55,7 @@ class GeneralMixtureModel(BayesMixin, Distribution):
 
 	max_iter: int, optional
 		The number of iterations to do in the EM step of fitting the
-		distribution. Default is 10.
+		distribution. Default is 1000.
 
 	tol: float, optional
 		The threshold at which to stop during fitting when the improvement

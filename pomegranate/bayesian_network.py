@@ -67,7 +67,7 @@ class BayesianNetwork(Distribution):
 		created and fit when using the `fit` method. Default is None.
 
 	max_iter: int, optional
-		The number of iterations to do in the inference step. Default is 10.
+		The number of iterations to do in the inference step. Default is 20.
 
 	tol: float, optional
 		The threshold at which to stop during fitting when the improvement
