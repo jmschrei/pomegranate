@@ -104,7 +104,7 @@ class _BaseHMM(Distribution):
 
 	max_iter: int, optional
 		The number of iterations to do in the EM step, which for HMMs is
-		sometimes called Baum-Welch. Default is 10.
+		sometimes called Baum-Welch. Default is 1000.
 
 	tol: float, optional
 		The threshold at which to stop during fitting when the improvement

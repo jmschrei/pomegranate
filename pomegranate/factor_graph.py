@@ -74,7 +74,7 @@ class FactorGraph(Distribution):
 
 	max_iter: int, optional
 		The number of iterations to do in the inference step as distributions
-		are converging. Default is 10.
+		are converging. Default is 20.
 
 	tol: float, optional
 		The threshold at which to stop during fitting when the improvement
